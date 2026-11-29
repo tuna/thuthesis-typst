@@ -1,69 +1,53 @@
-/// Achievement Page
-///
-/// - anonymous (bool): Whether to use anonymous mode.
-/// - twoside (bool, str): Whether to use two-sided layout.
-/// - degree (str): The degree.
-/// - title (content): The title of the achievement page.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add a bookmark for the page.
-/// - resume (content): The resume content.
-/// - paper (content): The list of papers.
-/// - patent (content): The list of patents.
-/// -> content
-#let achievement(
-  // from entry
-  anonymous: false,
-  twoside: false,
-  degree: "bachelor",
-  // options
-  title: auto,
-  outlined: true,
-  bookmarked: true,
-  resume: [],
-  paper: [],
-  patent: [],
-) = {
-  if anonymous { return }
+#import "../config.typ": chapter-names, chinese, is-graduate
+#import "../layouts/headings.typ": heading-style
+#import "../layouts/runtime.typ": reset-achievements, step-achievements
+#import "common.typ": special-chapter
+#import "../utils/text.typ": bp, line-height
 
-  import "../utils/font.typ": use-size
-  import "../utils/util.typ": is-not-empty, twoside-pagebreak
-
-  title = if title == auto {
-    if degree == "bachelor" [在学期间参加课题的研究成果] else [个人简历、在学期间完成的相关学术成果]
-  } else { title }
-
-  twoside-pagebreak(twoside)
-
-  heading(level: 1, numbering: none, outlined: outlined, bookmarked: bookmarked, title)
-
-  if degree != "bachelor" {
-    show heading.where(level: 2): it => { align(center, text(size: use-size("四号"), it.body)) }
-    heading(level: 2, numbering: none, outlined: false, bookmarked: false, [个人简历])
-    v(8pt)
-    resume
-    v(8pt)
-    par[]
-    heading(level: 2, numbering: none, outlined: false, bookmarked: false, [在学期间完成的相关学术成果])
-    if is-not-empty(paper) or is-not-empty(patent) { v(1.7em) }
+#let resume(config, title: auto, header: auto, body) = {
+  if config.anonymous { return }
+  special-chapter(
+    if title == auto { chapter-names(config).resume } else { title },
+    header: header,
+  )
+  if config.degree == "bachelor" and not chinese(config) {
+    set text(
+      font: config.fonts.HeiTi,
+      size: bp(15),
+      top-edge: 0.8em,
+      bottom-edge: -0.2em,
+    )
+    set par(leading: bp(5), spacing: bp(5))
   }
+  reset-achievements()
+  heading-style(config, body, variant: "resume")
+}
 
-  set par(first-line-indent: 0pt, leading: 8pt)
-  set enum(indent: 0pt, numbering: "[1]", body-indent: 1.2em, spacing: 1.14em)
-  show heading.where(level: 2): it => { text(size: use-size("四号"), it.body) }
-
-  if is-not-empty(paper) {
-    heading(level: 2, numbering: none, outlined: false, bookmarked: false, [学术论文：])
-    v(1pt)
-    paper
-    par[]
-    v(9pt)
+#let achievements(config, items) = {
+  let zh = chinese(config)
+  let size = if not zh and config.degree == "bachelor" { bp(15) } else {
+    bp(12)
   }
-
-  if is-not-empty(patent) {
-    heading(level: 2, numbering: none, outlined: false, bookmarked: false, [专利：])
-    v(1pt)
-    patent
-  }
-
-  if not is-not-empty(paper) and not is-not-empty(patent) { [无。] }
+  let baseline = if zh and is-graduate(config) { bp(16) } else { bp(20) }
+  let item-sep = if zh { bp(6) } else { 0pt }
+  step-achievements(items.len(), start => line-height(size, baseline, {
+    enum(
+      ..items.map(it => [#it]),
+      start: start,
+      numbering: n => box(
+        width: if zh { 1cm } else { 1.25cm },
+        align(
+          if zh { left } else { right },
+          text(font: config.fonts.SongTi.first(), lang: "en", numbering(
+            "[1]",
+            n,
+          )),
+        ),
+      ),
+      spacing: baseline - size + item-sep,
+      indent: 0pt,
+      body-indent: if zh { 0pt } else { 0.5cm },
+    )
+    if item-sep != 0pt { v(item-sep, weak: false) }
+  }))
 }

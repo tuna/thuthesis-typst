@@ -1,49 +1,26 @@
-/// Notation Page
-///
-/// - twoside (bool, str): Whether to use two-sided layout.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add a bookmark for the page.
-/// - title (content): The title of the notation page.
-/// - width (length, relative): The width of the notation grid.
-/// - columns (array): The widths of the grid columns for terms and descriptions.
-/// - row-gutter (length): The vertical space between rows.
-/// - chunked (bool): Whether to chunk the content by parbreaks.
-/// - blank-row-gutter (length, none): The vertical space for blank rows, defaults to `row-gutter * 2` if not specified.
-/// - it (content): The content of the notation page.
-/// -> content
-#let notation(
-  // from entry
-  twoside: false,
-  // options
-  title: [符号和缩略语说明],
-  outlined: false,
-  bookmarked: true,
-  width: 100%,
-  columns: (96pt, 1fr),
-  row-gutter: 12pt,
-  chunked: false,
-  blank-row-gutter: none,
-  // self
-  it,
+#import "../config.typ": chapter-names
+#import "common.typ": front-title-outlined, special-chapter
+#import "../utils/text.typ": bp
+
+#let denotation(
+  config,
+  entries,
+  label-width: 2.5cm,
+  title: auto,
+  header: auto,
 ) = {
-  assert(type(row-gutter) == length, message: "row-gutter must be a length value here.")
-
-  import "../utils/util.typ": twoside-pagebreak
-
-  let blank-row-gutter = if blank-row-gutter == none { 1.5 * row-gutter } else { blank-row-gutter }
-
-  let blank-row-inset = if chunked { (blank-row-gutter - 2 * row-gutter) / 2 } else { -row-gutter / 2 }
-
-  let select-term = it => if (it.func() == terms.item) { (it.term, it.description) } else {
-    grid.cell(none, colspan: 2, inset: (y: blank-row-inset)) // it.func() == parbreak
-  }
-
-  twoside-pagebreak(twoside)
-
-  heading(level: 1, numbering: none, outlined: outlined, bookmarked: bookmarked, title)
-
-  align(center, block(width: width, align(start, grid(
-    columns: columns, row-gutter: row-gutter,
-    ..it.children.filter(it => it.func() == parbreak or it.func() == terms.item).map(select-term).flatten()
-  ))))
+  special-chapter(
+    if title == auto { chapter-names(config).denotation } else { title },
+    outlined: front-title-outlined(config, "list"),
+    header: header,
+  )
+  set par(linebreaks: "optimized")
+  grid(
+    columns: (label-width, 1fr),
+    column-gutter: 0.5cm,
+    row-gutter: 0pt,
+    ..entries
+      .map(((sym, desc)) => (pad(bottom: bp(8), sym), pad(bottom: bp(8), desc)))
+      .flatten(),
+  )
 }

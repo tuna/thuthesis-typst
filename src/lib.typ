@@ -1,20 +1,37 @@
 //! The main configuration file for the TNTT template.
-#import "exports.typ"
 
-#import "imports.typ": *
-#import "utils/util.typ": *
-#import "utils/font.typ": use-size
-#import "utils/text.typ": distr-text, fixed-text, mask-text, space-text, v-text
+#import "config.typ": build-config
+#import "layouts/doc.typ": document-body, document-meta
+#import "layouts/matter.typ": matter
+#import "pages/abstract.typ": abstract-en, abstract-zh
+#import "pages/achievement.typ": achievements, resume
+#import "pages/bibliography.typ": (
+  bibliography-document, bibliography-thu, thuthesis-bib,
+)
+#import "pages/chapters.typ": (
+  acknowledgements, comments, committee, record-sheet, resolution,
+)
+#import "pages/copyright.typ": authorization
+#import "pages/cover.typ": first-title-page, second-title-page
+#import "pages/declaration.typ": statement
+#import "pages/fonts-display.typ": fonts-display
+#import "pages/list-of.typ": (
+  list-of-equations, list-of-figures, list-of-figures-and-tables,
+  list-of-tables,
+)
+#import "pages/notation.typ": denotation
+#import "pages/outline-wrapper.typ": table-of-contents
+#import "pages/spine.typ": spine-page
 
 /// Define the configuration for the document.
 ///
-/// - degree (str): The degree.
-/// - degree-type (str): The degree-type type.
+/// - degree (str): The degree (`"bachelor"`, `"master"`, `"doctor"`, or `"postdoc"`).
+/// - degree-type (str): The degree type (`"academic"` or `"professional"`).
 /// - anonymous (str, bool): Whether to use anonymous mode.
 /// - twoside (str, bool): Whether to use two-sided printing.
-/// - bibliography (array, bytes, none, str): The bibliography entry.
-/// - fonts (dictionary): The font family to use.
-/// - info (dictionary): The information to be displayed in the document.
+/// - bibliography (dictionary, none): Optional bilingual bibliography configured with `thuthesis-bib(...)`.
+/// - fonts (str, dictionary): Font preset name or custom font-family dictionary.
+/// - info (dictionary): Document metadata and cover information.
 /// -> dictionary
 #let define-config(
   degree: "bachelor",
@@ -24,99 +41,61 @@
   bibliography: none,
   fonts: (:),
   info: (:),
+  ..options,
 ) = {
-  import exports: *
-  import "pages/cover.typ": cover, cover-en
-  import "utils/font.typ": _use-cjk-fonts, _use-en-font, _use-fonts
-
   degree = sys.inputs.at("degree", default: degree)
   degree-type = sys.inputs.at("degree-type", default: degree-type)
-  anonymous = if sys.inputs.at("anonymous", default: anonymous) in (true, "true") { true } else { false }
+  anonymous = sys.inputs.at("anonymous", default: anonymous) in (true, "true")
   twoside = sys.inputs.at("twoside", default: twoside)
 
-  assert(degree in ("bachelor", "master", "doctor", "postdoc"), message: "不支持的学位")
-  assert(degree-type in ("academic",), message: "不支持的学位类型")
+  let config = build-config(
+    degree,
+    degree-type,
+    anonymous,
+    twoside,
+    fonts,
+    info,
+    bibliography,
+    options.named(),
+  )
 
-  info.title = parsed-title(info.title)
-  info.author = if anonymous { "" } else { info.author }
-
-  // @typstyle off
   (
-    /// ------ ///
-    /// config ///
-    /// ------ ///
-    info: info,
-    fonts: fonts,
-    degree-type: degree-type,
-    degree: degree,
+    info: config.info,
+    fonts: config.fonts,
+    degree-type: config.degree-type,
+    degree: config.degree,
     twoside: twoside,
-    anonymous: anonymous,
-    /// --------- ///
-    /// utilities ///
-    /// --------- ///
-    use-fonts: _use-fonts.with(fonts),
-    use-en-font: _use-en-font.with(fonts),
-    use-cjk-fonts: _use-cjk-fonts.with(fonts),
-    use-twoside: twoside-pagebreak.with(twoside),
-    /// ------- ///
-    /// layouts ///
-    /// ------- ///
-    // 文档元配置 | Document Meta Configuration
-    meta: meta.with(info: info, extra-prefixes: ("alg:",)), // info of meta cannot be overwritten
-    // 文稿设置 | Document Layout Configuration
-    doc: doc.with(header-display: degree != "bachelor", fonts: fonts, extra-fig-kinds: ("algorithm",)),
-    // 前辅文设置 | Front Matter Layout Configuration
-    front-matter: front-matter.with(twoside: twoside),
-    // 正文设置 | Main Matter Layout Configuration
-    main-matter: main-matter.with(twoside: twoside, equation-numbering: "(1-1)"),
-    // 后辅文设置 | Back Matter Layout Configuration
-    back-matter: back-matter.with(twoside: twoside),
-    /// ----- ///
-    /// pages ///
-    /// ----- ///
-    // 字体展示页 | Fonts Display Page
-    fonts-display: fonts-display.with(fonts: fonts),
-    // 中文封面页 | Cover Page
-    cover: cover.with(degree: degree, degree-type: degree-type, anonymous: anonymous, fonts: fonts, doc-info: info),
-    // 英文封面页 | Cover (English) Page
-    cover-en: cover-en.with(degree: degree, degree-type: degree-type, twoside: twoside, anonymous: anonymous, fonts: fonts),
-    // 书脊页 | Spine Page
-    spine: spine.with(twoside: twoside, anonymous: anonymous, fonts: fonts),
-    // 学位论文指导小组、公开评阅人和答辩委员会名单页 | Thesis Committee Page
-    committee: committee.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 授权页 | Copyright Page
-    copyright: copyright.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 中文摘要页 | Abstract Page
-    abstract: abstract.with(twoside: twoside, outlined: degree != "bachelor", fonts: fonts),
-    // 英文摘要页 | Abstract (English) Page
-    abstract-en: abstract-en.with(twoside: twoside, outlined: degree != "bachelor", fonts: fonts),
-    // 目录页 | Outline Page
-    outline-wrapper: outline-wrapper.with(twoside: twoside, outlined: degree != "bachelor", fonts: fonts),
-    // 总清单页 | Master List Page
-    master-list: master-list.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 插图和附表清单页 | Figure and Table Index Page
-    figure-table-list: figure-table-list.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 插图清单页 | Figure List Page
-    figure-list: figure-list.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 附表清单页 | Table List Page
-    table-list: table-list.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 公式清单页 | Equation List Page
-    equation-list: equation-list.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 符号表页 | Notation Page
-    notation: notation.with(twoside: twoside, outlined: degree != "bachelor"),
-    // 参考文献页 | Bibliography Page
-    bilingual-bibliography: bilingual-bibliography.with(bibliography),
-    // 致谢页 | Acknowledge Page
-    acknowledge: acknowledge.with(anonymous: anonymous, twoside: twoside),
-    // 声明页 | Declaration Page
-    declaration: declaration.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 个人简历、在学期间完成的相关学术成果说明页 | Resume & Achievement Page
-    achievement: achievement.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 论文训练记录表 | Record Sheet Page
-    record-sheet: record-sheet.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 指导教师/指导小组评语页 | Advisor Comments Page
-    comments: comments.with(degree: degree, anonymous: anonymous, twoside: twoside),
-    // 答辩委员会决议书 | Committee Resolution Page
-    resolution: resolution.with(degree: degree, anonymous: anonymous, twoside: twoside),
+    anonymous: config.anonymous,
+    meta: body => bibliography-document(config.bibliography, document-meta(
+      config,
+      body,
+    )),
+    cover: () => first-title-page(config),
+    cover-en: () => second-title-page(config),
+    doc: document-body.with(config),
+    front-matter: body => matter(config, "front", body),
+    main-matter: body => matter(config, "main", body),
+    appendix: body => matter(config, "appendix", body),
+    back-matter: body => matter(config, "back", body),
+    spine: () => spine-page(config),
+    fonts-display: fonts-display.with(config),
+    committee: committee.with(config),
+    copyright: authorization.with(config),
+    abstract: abstract-zh.with(config),
+    abstract-en: abstract-en.with(config),
+    outline-wrapper: table-of-contents.with(config),
+    figure-list: list-of-figures.with(config),
+    table-list: list-of-tables.with(config),
+    figure-table-list: list-of-figures-and-tables.with(config),
+    equation-list: list-of-equations.with(config),
+    notation: denotation.with(config),
+    bibliography-thu: bibliography-thu.with(config),
+    acknowledge: acknowledgements.with(config),
+    declaration: statement.with(config),
+    achievement: resume.with(config),
+    achievements: achievements.with(config),
+    record-sheet: record-sheet.with(config),
+    comments: comments.with(config),
+    resolution: resolution.with(config),
   )
 }

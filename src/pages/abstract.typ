@@ -1,64 +1,48 @@
-/// Abstract Page (Simplified Chinese version)
-///
-/// - fonts (dictionary): The font family to use, should be a dictionary.
-/// - twoside (bool, str): Whether to use two-sided printing.
-/// - title (content): The title of the abstract page.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add a bookmark for the page.
-/// - back (content): The back text.
-/// - back-font (str): The font for the back text.
-/// - back-indent (length): The first line indent for the back text.
-/// - back-vspace (length): The vertical space after the abstract content.
-/// - keywords (array): Keywords to be included in the abstract.
-/// - keyword-sperator (str): The separator for keywords, default is "；".
-/// - keyword-font (str): The font for the keywords.
-/// - it (content): The main content of the abstract page.
-/// -> content
-#let abstract(
-  // from entry
-  fonts: (:),
-  twoside: false,
-  // options
-  title: [摘　要],
-  outlined: true,
-  bookmarked: true,
-  embeded: true,
-  back: [*关键词：*],
-  back-font: "HeiTi",
-  back-indent: 0em,
-  back-vspace: 1.7em,
-  keywords: (),
-  keyword-sperator: "；",
-  keyword-font: "SongTi",
-  // self
-  it,
-) = {
-  import "../utils/font.typ": _use-fonts
-  import "../utils/util.typ": twoside-pagebreak
+#import "../config.typ": chapter-names
+#import "../layouts/headings.typ": heading-style
+#import "common.typ": front-title-outlined, special-chapter
+#import "../utils/text.typ": bp
 
-  let use-fonts = name => _use-fonts(fonts, name)
-
-  twoside-pagebreak(twoside)
-
-  heading(level: 1, outlined: outlined, bookmarked: bookmarked, title)
-
-  it
-
-  v(back-vspace)
-
-  par(
-    first-line-indent: back-indent,
-    text(font: use-fonts(back-font), back) + text(font: use-fonts(keyword-font), keywords.join(keyword-sperator)),
-  )
-
-  set document(keywords: keywords, description: it) if embeded
+#let _keyword-line(config, zh, keywords) = {
+  let postdoc = config.degree == "postdoc"
+  let indent = if postdoc { h(2em) } else { [] }
+  if zh {
+    let label = if postdoc { strong[关键词：] } else {
+      text(font: config.fonts.HeiTi, [关键词：])
+    }
+    [#indent#label#keywords.join([；])]
+  } else {
+    // TeX sentence space after colon for TeX Gyre Termes: 1/4em + 1/12em = 1/3em.
+    [#indent#strong[Keywords:]#h(1em / 3)#keywords.join([; ])]
+  }
 }
 
-/// Abstract Page (English version), Inherited from the Chinese version
-#let abstract-en = abstract.with(
-  title: [Abstract],
-  embeded: false,
-  back: [*Keywords: *],
-  back-font: "SongTi",
-  keyword-sperator: "; ",
-)
+#let _abstract(config, zh, keywords: (), title: auto, header: auto, body) = {
+  let names = chapter-names(config)
+  let title = if title == auto {
+    if zh { names.abstract-zh } else { names.abstract-en }
+  } else { title }
+  let heading-block = special-chapter(
+    title,
+    outlined: front-title-outlined(config, "abstract"),
+    header: header,
+    kind: if zh { "abstract-zh" } else { "abstract-en" },
+  )
+  if zh { heading-block } else {
+    heading-style(config, variant: "english-special", heading-block)
+  }
+  if not zh and config.degree == "bachelor" { v(bp(3)) }
+  set text(
+    lang: if zh { "zh" } else { "en" },
+    region: if zh { "CN" } else { none },
+    font: config.fonts.SongTi,
+  )
+  set par(linebreaks: if zh { "simple" } else { "optimized" })
+  body
+  parbreak()
+  v(bp(20))
+  block(_keyword-line(config, zh, keywords))
+}
+
+#let abstract-zh(config, ..args) = _abstract(config, true, ..args)
+#let abstract-en(config, ..args) = _abstract(config, false, ..args)

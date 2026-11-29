@@ -1,66 +1,69 @@
-/// Figure and Table Index Page
-///
-/// - twoside (bool, str): Whether to use two-sided printing.
-/// - title (content): The title of the master list page.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add a bookmark for the page.
-/// - body (content): The body content of the page.
-/// -> content
-#let figure-table-list(
-  // from entry
-  twoside: false,
-  // options
-  title: [插图和附表清单],
-  outlined: true,
-  bookmarked: true,
-) = {
-  import "../utils/util.typ": twoside-pagebreak
+#import "../config.typ": chapter-names
+#import "../layouts/figures.typ": object-number-at
+#import "../layouts/runtime.typ": runtime-at
+#import "common.typ": front-title-outlined, special-chapter
+#import "outline-wrapper.typ": (
+  dot-leader, fixed-line-block, fixed-line-start, page-at,
+)
 
-  twoside-pagebreak(twoside)
-
-  heading(level: 1, numbering: none, outlined: outlined, bookmarked: bookmarked, title)
-
-  outline(target: figure.where(kind: image), title: none)
-
-  par[] // add a blank line
-
-  outline(target: figure.where(kind: table), title: none)
+#let _object-list(config, title, target, scope, separator, supplement: true) = {
+  special-chapter(title, outlined: front-title-outlined(config, "list"))
+  fixed-line-start()
+  show outline.entry: it => context {
+    let loc = it.element.location()
+    if (
+      runtime-at(loc).matter == "appendix"
+        and not config.appendix-figure-in-list
+    ) { return none }
+    let kind = it.element.fields().at("kind", default: none)
+    let number = counter(if kind == none { target } else {
+      figure.where(kind: kind)
+    })
+      .at(loc)
+      .first()
+    let prefix = if it.element.numbering != none {
+      if supplement {
+        it.element.supplement
+        text(" ")
+      }
+      object-number-at(scope, separator, number, loc)
+    }
+    let inner = [#it.body()#box(width: 1fr, it.fill)#page-at(loc)]
+    fixed-line-block(link(loc, it.indented(prefix, inner, gap: 1em)))
+  }
+  set outline.entry(fill: dot-leader)
+  outline(title: none, target: target)
 }
 
-/// Common list page of single target
-///
-/// - twoside (bool, str): Whether to use two-sided printing.
-/// - title (content): The title of the master list page.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add a bookmark for the page.
-/// - target (selector): The target selector for the outline.
-/// -> content
-#let _list-of(
-  // from entry
-  twoside: false,
-  // options
-  title: [清单],
-  outlined: true,
-  bookmarked: true,
-  target: figure,
-) = {
-  import "../utils/util.typ": twoside-pagebreak
+#let list-of-figures(config) = _object-list(
+  config,
+  chapter-names(config).figures,
+  figure.where(kind: image),
+  config.figure-numbering,
+  config.figure-number-separator,
+)
 
-  twoside-pagebreak(twoside)
+#let list-of-tables(config) = _object-list(
+  config,
+  chapter-names(config).tables,
+  figure.where(kind: table),
+  config.table-numbering,
+  config.table-number-separator,
+)
 
-  heading(level: 1, numbering: none, outlined: outlined, bookmarked: bookmarked, title)
+#let list-of-figures-and-tables(config) = _object-list(
+  config,
+  chapter-names(config).figures-tables,
+  figure.where(kind: image).or(figure.where(kind: table)),
+  config.figure-numbering,
+  config.figure-number-separator,
+)
 
-  outline(target: target, title: none)
-}
-
-/// Master List Page
-#let master-list = _list-of.with(title: [插图和附表清单], target: figure)
-
-/// Figure Index Page
-#let figure-list = _list-of.with(title: [插图清单], target: figure.where(kind: image).or(figure.where(kind: grid)))
-
-/// Table Index Page
-#let table-list = _list-of.with(title: [附表清单], target: figure.where(kind: table))
-
-/// Equation Index Page
-#let equation-list = _list-of.with(title: [公式清单], target: math.equation)
+#let list-of-equations(config) = _object-list(
+  config,
+  chapter-names(config).equations,
+  math.equation.where(block: true),
+  config.equation-numbering,
+  config.equation-number-separator,
+  supplement: false,
+)

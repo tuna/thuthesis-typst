@@ -1,75 +1,120 @@
-/// Outline Wrapper Page
-///
-/// - twoside (bool, str): Whether to use two-sided printing
-/// - fonts (dictionary): The font family to use.
-/// - depth (int): The maximum depth of the outline.
-/// - font (array): The font family for each heading level.
-/// - size (array): The font size for each heading level.
-/// - title (content): The title of the outline page.
-/// - outlined (bool): Whether to outline the page.
-/// - bookmarked (bool): Whether to add bookmarks for the page.
-/// - above (array): The vertical space above each heading based on its level.
-/// - below (array): The vertical space below each heading based on its level.
-/// - indent (array): The indentation for each heading level.
-/// - gap (length): The gap between the heading and the numbering.
-/// - fill (array): The fill content for the outline entries.
-/// -> content
-#let outline-wrapper(
-  // from entry
-  twoside: false,
-  fonts: (:),
-  // options
-  depth: 3,
-  font: ("HeiTi", "SongTi"),
-  size: ("小四",),
-  title: [目　录],
-  outlined: true,
-  bookmarked: true,
-  above: (10.5pt, 11.8pt),
-  below: (11.4pt, 11.8pt),
-  indent: (0pt, 12pt, 12pt),
-  gap: .3em,
-  fill: (repeat([.], gap: .1pt),),
-) = {
-  import "../utils/font.typ": _use-fonts, use-size
-  import "../utils/util.typ": array-at, is-not-empty, twoside-pagebreak
+#import "../config.typ": chapter-names, chinese
+#import "../layouts/chapter-title.typ": chapter-label, render-title
+#import "../layouts/runtime.typ": runtime-at
+#import "common.typ": front-title-outlined, special-chapter
+#import "../utils/text.typ": (
+  body-baseline, body-font-size, body-top-skip, bp, tex-pt,
+)
 
-  /// Parse the outline configuration
-  font = font.map(name => _use-fonts(fonts, name))
+#let page-at(location) = numbering(
+  if runtime-at(location).matter == "front" { "I" } else { "1" },
+  counter(page).at(location).first(),
+)
 
-  size = size.map(use-size)
+// TeX's `titlerule*[4bp]{.}` advances by an invariant 4bp cell.
+#let dot-leader = repeat(
+  box(width: bp(4), align(right, [.])),
+  gap: 0pt,
+  justify: false,
+)
 
-  /// Render the outline
-  twoside-pagebreak(twoside)
+#let fixed-line-block(body, before: 0pt) = block(
+  above: body-top-skip + before,
+  below: 0pt,
+  width: 100%,
+  breakable: false,
+  inset: (
+    top: 0.7 * body-baseline - tex-pt(12),
+    bottom: 0.3 * body-baseline - 0.2 * body-font-size,
+  ),
+  body,
+)
 
-  heading(level: 1, outlined: outlined, bookmarked: bookmarked, title)
+#let fixed-line-start(before: 0pt) = v(body-top-skip + before, weak: false)
 
-  // set outline style
-  set outline(indent: level => indent.slice(0, calc.min(level + 1, indent.len())).sum())
+// English graduate TOC `\heiti` switches only the CJK family while Latin stays serif.
+#let _toc-chapter-fonts(config) = if (
+  not chinese(config) and config.degree != "bachelor"
+) {
+  (config.fonts.SongTi.first(),) + config.fonts.HeiTi.slice(1)
+} else {
+  config.fonts.HeiTi
+}
 
-  show outline.entry: it => link(
-    it.element.location(),
-    it.indented(
-      none,
-      par(
-        {
-          text(font: array-at(font, it.level), size: array-at(size, it.level), {
-            if is-not-empty(it.prefix()) {
-              it.prefix()
-              h(gap)
-            }
-            it.body()
-          })
-          box(width: 1fr, inset: (x: .25em), array-at(fill, it.level))
-          it.page()
-        },
-        first-line-indent: 0pt,
-        hanging-indent: 1.5em,
+#let _toc-number(config, it) = context {
+  let el = it.element
+  if el.numbering == none { return [] }
+  let loc = el.location()
+  let appendix = runtime-at(loc).matter == "appendix"
+  let values = counter(heading).at(loc)
+  if it.level == 1 {
+    chapter-label(
+      config,
+      numbering(if appendix { "A" } else { "1" }, values.first()),
+      appendix: appendix,
+    )
+  } else {
+    numbering(if appendix { "A.1.1.1" } else { el.numbering }, ..values)
+  }
+}
+
+#let _toc-gap(config) = if (
+  (config.degree == "bachelor" and chinese(config))
+    or (config.degree != "bachelor" and not chinese(config))
+) { text(" ") } else { h(1em) }
+
+#let _toc-entry(config, it) = context {
+  set par(first-line-indent: 0pt)
+  let loc = it.element.location()
+  let state = runtime-at(loc)
+  if state.matter in ("appendix", "back") and it.level > 1 { return none }
+  let numbered = it.element.numbering != none
+  let en-bachelor = config.degree == "bachelor" and not chinese(config)
+  let indent = if not numbered { 0pt } else if en-bachelor {
+    (it.level - 1) * 0.5cm
+  } else { (it.level - 1) * 1em }
+  let chapter-entry = numbered and it.level == 1
+  let chapter-fonts = _toc-chapter-fonts(config)
+  let prefix = if numbered {
+    let body = [#_toc-number(config, it)#_toc-gap(config)]
+    if chapter-entry { text(font: chapter-fonts, body) } else { body }
+  } else { none }
+  let title = if it.level == 1 {
+    text(
+      font: chapter-fonts,
+      render-title(
+        config,
+        it.body(),
+        kind: state.heading-kind,
+        outline: true,
+        numbered: numbered,
       ),
+    )
+  } else { it.body() }
+  let inner = [#title#box(width: 1fr, it.fill)#text(
+      font: config.fonts.SongTi,
+      page-at(loc),
+    )]
+  fixed-line-block(
+    pad(left: indent, align(left, link(loc, it.indented(
+      prefix,
+      inner,
       gap: 0pt,
-    ),
+    )))),
+    before: if chapter-entry and en-bachelor { bp(6) } else { 0pt },
   )
+}
 
-  // display the outline
-  outline(title: none, depth: depth)
+#let table-of-contents(config, depth: 3, title: auto, header: auto) = {
+  special-chapter(
+    if title == auto { chapter-names(config).contents } else { title },
+    outlined: front-title-outlined(config, "contents"),
+    header: header,
+    kind: "contents",
+  )
+  fixed-line-start(before: if config.degree == "bachelor"
+    and not chinese(config) { bp(6) } else { 0pt })
+  show outline.entry: it => _toc-entry(config, it)
+  set outline.entry(fill: dot-leader)
+  outline(title: none, depth: depth, indent: 0pt)
 }
