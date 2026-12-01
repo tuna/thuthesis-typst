@@ -4,3 +4,6 @@
 .zed/
 *.pdf
 record*.json
+
+!/src/assets/thu-fig-logo.pdf
+!/src/assets/thu-text-logo.pdf

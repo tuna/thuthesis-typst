@@ -9,7 +9,7 @@
 /// - confidential (bool): Whether the thesis is confidential.
 /// - body (content): The body content of the declaration page.
 /// - back-vspace (length): The vertical space after the body.
-/// - back (content): The back text for signatures.
+/// - back (content): The back text for signatures. Postdoc reports render the heading only.
 /// -> content
 #let declaration(
   // from entry
@@ -47,13 +47,14 @@
 
   heading(level: 1, numbering: none, outlined: outlined, bookmarked: bookmarked, title)
 
-  if is-not-empty(body) { body } else {
-    if degree == "bachelor" { preset-body.bachelor } else {
+  // The postdoc report only contains the statement heading.
+  if degree != "postdoc" {
+    if is-not-empty(body) { body } else if degree == "bachelor" { preset-body.bachelor } else {
       if confidential { preset-body.confidential } else { preset-body.graduate }
     }
+
+    v(back-vspace)
+
+    text(size: use-size(13pt), align(right, back))
   }
-
-  v(back-vspace)
-
-  text(size: use-size(13pt), align(right, back))
 }

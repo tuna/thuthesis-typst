@@ -43,8 +43,9 @@
   if anonymous or degree != "bachelor" { return }
 
   import "../utils/font.typ": use-size
-  import "../utils/text.typ": v-text
   import "../utils/util.typ": parsed-title, twoside-pagebreak
+
+  let v-text(str, spacing: 3.6pt) = stack(dir: ttb, ..str.clusters(), spacing: spacing)
 
   twoside-pagebreak(twoside)
 
@@ -142,7 +143,7 @@
   // self
   it,
 ) = {
-  if anonymous or degree == "bachelor" { return }
+  if anonymous or degree in ("bachelor", "postdoc") { return }
 
   import "../utils/util.typ": twoside-pagebreak
 

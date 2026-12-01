@@ -66,7 +66,11 @@
 /// - size (str, length): the font size to use, available cjk font sizes.
 /// -> length
 #let use-size(size) = if type(size) == length { size } else {
-  assert(size in _builtin-font-size, message: "Unsupported font size: " + size)
+  // @typstyle off
+  assert(
+    size in ("初号", "小初", "一号", "小一", "二号", "小二", "三号", "小三", "四号", "中四", "小四", "五号", "小五", "六号", "小六", "七号", "小七"),
+    message: "Unsupported font size: " + size
+  )
   _builtin-font-size.at(size)
 }
 

@@ -21,7 +21,7 @@
   body: [],
   back: [],
 ) = {
-  if anonymous { return }
+  if anonymous or degree == "postdoc" { return }
 
   import "../utils/font.typ": use-size
   import "../utils/util.typ": is-not-empty, twoside-pagebreak
