@@ -585,7 +585,7 @@ $ F_n = floor(1 / sqrt(5) phi.alt^n) $
 
 此外，由于官方提供的 Word 模板中也存在诸多问题，很多事项并未在规范中完全注明或比较随意，因而一些排版出入是合理的。
 
-更多对 Typst 中文排版问题与细节的讨论参见社区提供的 #link("https://gap.zhtyp.art/", underline[clreq 文档])。
+更多对 Typst 中文排版问题与细节的讨论参见社区提供的 #link("https://gap.zhtyp.top/", underline[clreq-gap 文档])。
 
 == 许可证
 
